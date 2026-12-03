@@ -298,6 +298,7 @@ label.f{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin:
 .mrow .mw{font-size:13px;margin-top:3px;color:var(--mute)}
 .mrow .mw.mine{color:var(--ok);font-weight:700}
 .mrow .mw.cine{color:#f2c94c;font-weight:600}
+@media(max-width:600px){#cloudst{display:none}}
 .badge-n{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff5a5a;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg)}
 .alert{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}
 .alert.unread{border-color:rgba(255,181,71,.55);background:linear-gradient(120deg,rgba(255,181,71,.10),var(--card) 60%)}
@@ -331,6 +332,7 @@ ol.steps b{color:var(--ink)}
  <div class="logo">Cine<i>Track</i><small>ES</small></div>
  <nav class="nav" id="nav"></nav>
  <div class="spacer"></div>
+ <span id="cloudst" style="font-size:12px;color:var(--dim);white-space:nowrap"></span>
  <button class="iconbtn" data-act="alerts" title="Avisos" aria-label="Avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="badge-n" id="alertn" hidden></span></button>
  <button class="iconbtn" data-act="manual" title="Añadir manualmente" aria-label="Añadir manualmente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
  <button class="iconbtn" data-act="settings" title="Ajustes y copia de seguridad" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="dot" id="bkdot" hidden></span></button>
@@ -452,8 +454,12 @@ const SEED_RUMORS=[
 const fresh=()=>({v:1,settings:{tmdbKey:''},items:[],events:[],oscars:{rumores:[],nominados:[],ganadores:[]},dismissed:[],alerts:[],meta:{seeded:0,lastExport:0,lastChange:0,lastAuto:''}});
 let S=fresh();
 const U={view:'mes',cursor:todayS(),plat:[],status:'',mine:false,hideSeen:false,showEv:true,showEp:true,showPast:false,otab:'rumores',stype:'multi',q:''};
+let loadFailed=false,storageOK=true;
+function applyData(d){S=Object.assign(fresh(),d);S.settings=Object.assign(fresh().settings,d.settings||{});S.oscars=Object.assign(fresh().oscars,d.oscars||{});S.meta=Object.assign(fresh().meta,d.meta||{});if(!Array.isArray(S.items))S.items=[];if(!Array.isArray(S.events))S.events=[];if(!Array.isArray(S.alerts))S.alerts=[];if(!Array.isArray(S.dismissed))S.dismissed=[]}
 function load(){
- try{const raw=localStorage.getItem(LS_KEY);if(raw){const d=JSON.parse(raw);S=Object.assign(fresh(),d);S.settings=Object.assign(fresh().settings,d.settings||{});S.oscars=Object.assign(fresh().oscars,d.oscars||{});S.meta=Object.assign(fresh().meta,d.meta||{})}}catch(e){console.warn(e)}
+ try{localStorage.setItem(LS_KEY+'-test','1');storageOK=localStorage.getItem(LS_KEY+'-test')==='1'}catch(e){storageOK=false}
+ try{const raw=localStorage.getItem(LS_KEY);if(raw)applyData(JSON.parse(raw))}catch(e){console.warn(e);loadFailed=true;try{const b=JSON.parse(localStorage.getItem(LS_KEY+'-snaps')||'[]');if(b[0])applyData(b[0].data),loadFailed=false}catch(e2){}}
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
  try{const u=JSON.parse(localStorage.getItem(LS_KEY+'-ui')||'{}');for(const k of ['view','showEv','showEp','showPast','otab'])if(k in u)U[k]=u[k]}catch(e){}
  if(!S.meta.seeded){
   for(const e of SEED_EVENTS)S.events.push({id:uid(),title:e[0],date:e[1],end:e[2],time:e[3],type:e[4],note:e[5],tentative:!e[1],seed:1});
@@ -461,11 +467,72 @@ function load(){
   S.meta.seeded=1;save(true);
  }
 }
+function snapshot(){
+ try{const L=JSON.parse(localStorage.getItem(LS_KEY+'-snaps')||'[]'),t=todayS();if(L[0]&&L[0].day===t){L[0].data=JSON.parse(JSON.stringify(S))}else L.unshift({day:t,data:JSON.parse(JSON.stringify(S))});localStorage.setItem(LS_KEY+'-snaps',JSON.stringify(L.slice(0,5)))}catch(e){}
+}
 let saveT;
 function save(silent){
  if(!silent)S.meta.lastChange=Date.now();
  clearTimeout(saveT);
- saveT=setTimeout(()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar en este navegador. Exporta una copia de seguridad.')}updDot()},120);
+ saveT=setTimeout(()=>{if(loadFailed)return;try{localStorage.setItem(LS_KEY,JSON.stringify(S));if(S.items.length)snapshot()}catch(e){toast('No se pudo guardar en este navegador. Exporta una copia de seguridad.')}updDot()},120);
+ if(!silent)cloudPushSoon();
+}
+
+/* ========== copia en la nube (GitHub Gist) ========== */
+const GH='https://api.github.com',GDESC='CineTrack ES · datos (no borrar)',GFILE='cinetrack-datos.json';
+let cloud={state:'off',msg:''},pushT=null,pushing=false,pulling=false;
+const ghTok=()=>(localStorage.getItem(LS_KEY+'-gh')||'').trim();
+function cloudOn(){return !!(ghTok()&&S.settings.gistId)}
+async function gh(path,opt={}){
+ const r=await fetch(GH+path,Object.assign({},opt,{headers:Object.assign({Accept:'application/vnd.github+json',Authorization:'Bearer '+ghTok()},opt.body?{'Content-Type':'application/json'}:{})}));
+ if(r.status===401)throw Object.assign(new Error('GitHub rechaza la clave. Revísala en Ajustes.'),{code:'ghauth'});
+ if(r.status===404)throw Object.assign(new Error('No se encuentra la copia en GitHub.'),{code:'gh404'});
+ if(!r.ok)throw new Error('GitHub respondió con error '+r.status);
+ return r.json();
+}
+function cloudData(){const d=JSON.parse(JSON.stringify(S));return d}
+function setCloud(state,msg){cloud={state,msg:msg||''};const el=$('#cloudst');if(el){el.textContent=state==='ok'?'☁︎ Sincronizado':state==='busy'?'☁︎ Sincronizando…':state==='err'?'☁︎ Sin sincronizar':'';el.title=msg||''}}
+async function cloudFind(){
+ for(let page=1;page<=5;page++){const L=await gh(`/gists?per_page=100&page=${page}`);const g=L.find(x=>x.description===GDESC&&x.files&&x.files[GFILE]);if(g)return g.id;if(L.length<100)break}
+ return null;
+}
+async function readGist(id){
+ const g=await gh('/gists/'+id);const f=g.files&&g.files[GFILE];if(!f)return null;
+ let txt=f.content;if(f.truncated){const r=await fetch(f.raw_url);txt=await r.text()}
+ return JSON.parse(txt);
+}
+async function cloudPull(){
+ if(!cloudOn()||pulling)return false;pulling=true;setCloud('busy');
+ try{
+  const d=await readGist(S.settings.gistId);
+  if(d&&Array.isArray(d.items)&&(d.meta?.lastChange||0)>(S.meta.lastChange||0)){
+   const keep={gistId:S.settings.gistId};applyData(d);Object.assign(S.settings,keep);loadFailed=false;
+   try{localStorage.setItem(LS_KEY,JSON.stringify(S))}catch(e){}
+   rerender();setCloud('ok');pulling=false;return true;
+  }
+  if(d&&(d.meta?.lastChange||0)<(S.meta.lastChange||0))await cloudPush();
+  setCloud('ok');
+ }catch(e){setCloud('err',e.message)}
+ pulling=false;return false;
+}
+async function cloudPush(){
+ if(!cloudOn()||pushing)return;pushing=true;setCloud('busy');
+ try{await gh('/gists/'+S.settings.gistId,{method:'PATCH',body:JSON.stringify({files:{[GFILE]:{content:JSON.stringify(cloudData())}}})});S.meta.lastCloud=Date.now();try{localStorage.setItem(LS_KEY,JSON.stringify(S))}catch(e){}setCloud('ok')}
+ catch(e){setCloud('err',e.message);if(e.code==='gh404'){S.settings.gistId='';save(true)}}
+ pushing=false;
+}
+function cloudPushSoon(){if(!cloudOn())return;clearTimeout(pushT);pushT=setTimeout(cloudPush,2500)}
+async function cloudConnect(tok){
+ localStorage.setItem(LS_KEY+'-gh',tok.trim());
+ const u=await gh('/user');
+ let id=await cloudFind();
+ if(id){
+  S.settings.gistId=id;const d=await readGist(id);
+  if(d&&Array.isArray(d.items)&&(d.items.length>=S.items.length||(d.meta?.lastChange||0)>(S.meta.lastChange||0))){applyData(d);S.settings.gistId=id;save(true);try{localStorage.setItem(LS_KEY,JSON.stringify(S))}catch(e){}rerender();return{user:u.login,found:true,n:S.items.length}}
+  save(true);await cloudPush();return{user:u.login,found:true,n:S.items.length,pushed:true};
+ }
+ const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:GDESC,public:false,files:{[GFILE]:{content:JSON.stringify(cloudData())}}})});
+ S.settings.gistId=g.id;save(true);await cloudPush();return{user:u.login,found:false,n:S.items.length};
 }
 function saveUI(){try{localStorage.setItem(LS_KEY+'-ui',JSON.stringify({view:U.view,showEv:U.showEv,showEp:U.showEp,showPast:U.showPast,otab:U.otab}))}catch(e){}}
 function updDot(){const d=$('#bkdot');if(!d)return;const need=S.items.length>0&&S.meta.lastChange>S.meta.lastExport&&(Date.now()-S.meta.lastExport>7*864e5);d.hidden=!need}
@@ -1232,7 +1299,17 @@ function settingsHTML(msg){
   ${msg?`<p class="hint" style="color:${msg.ok?'var(--ok)':'var(--bad)'}">${esc(msg.t)}</p>`:''}
   <details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-weight:600">¿Cómo la consigo?</summary><ol class="steps"><li>Crea una cuenta gratis en <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a> y confirma el correo.</li><li>Ve a <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Ajustes → API</a> y pulsa <b>Crear</b> → <b>Developer</b>; acepta las condiciones.</li><li>En el formulario: tipo <b>Personal</b>, nombre <b>CineTrack ES</b>, una descripción breve y tu enlace de GitHub Pages como URL.</li><li>Copia el <b>Token de acceso de lectura de la API</b> y pégalo aquí.</li></ol></details>
  </div>
+ <div class="sec"><h3>Copia en la nube (GitHub)</h3>
+  ${!storageOK?'<div class="note" style="border-color:var(--bad);color:var(--ink)">Este navegador no está dejando guardar datos. Revisa que no estés en navegación privada y que en Ajustes del iPad → Safari no esté activado «Bloquear todas las cookies».</div>':''}
+  ${cloudOn()?`<p class="muted" style="margin:0 0 10px">Conectado. Tus datos se guardan en un archivo secreto de tu cuenta de GitHub y se cargan en cualquier dispositivo o navegador donde pegues la misma clave.${S.meta.lastCloud?` Última copia: ${esc(new Date(S.meta.lastCloud).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}))}.`:''}</p>
+   <div class="row"><button class="btn" data-act="gsync">${ICON.refresh} Sincronizar ahora</button><button class="btn ghost" data-act="gout">Desconectar este dispositivo</button></div>`:
+  `<p class="muted" style="margin:0 0 8px">Guarda tus datos en tu cuenta de GitHub para no perderlos nunca y tenerlos igual en el iPad, el móvil, Safari o el icono.</p>
+   <div class="row" style="flex-wrap:nowrap"><input id="g-tok" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_… (clave de GitHub)"><button class="btn pri" data-act="gconnect">Conectar</button></div>
+   <details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-weight:600">¿Cómo consigo la clave de GitHub?</summary><ol class="steps"><li>En github.com, toca tu foto → <b>Settings</b> → abajo del todo <b>Developer settings</b>.</li><li><b>Personal access tokens</b> → <b>Tokens (classic)</b> → <b>Generate new token (classic)</b>.</li><li>Note: «CineTrack». Expiration: <b>No expiration</b>. Marca solo la casilla <b>gist</b>.</li><li>Pulsa <b>Generate token</b>, copia el código que empieza por <b>ghp_</b> y pégalo aquí.</li></ol></details>`}
+  <p class="hint" id="g-msg"></p>
+ </div>
  <div class="sec"><h3>Copia de seguridad</h3>
+  ${(()=>{try{const L=JSON.parse(localStorage.getItem(LS_KEY+'-snaps')||'[]');return L.length?`<p class="muted" style="margin:0 0 10px">Copias automáticas en este dispositivo: ${L.map((x,i)=>`<button class="btn sm" data-act="snaprest" data-i="${i}">${esc(fDM(x.day))} · ${(x.data.items||[]).length} títulos</button>`).join(' ')}</p>`:''}catch(e){return ''}})()}
   <p class="muted" style="margin:0 0 10px">${S.items.length} títulos · ${S.events.length} eventos · ${Object.values(S.oscars).flat().length} entradas de premios.<br>Última exportación: ${S.meta.lastExport?esc(fMed(ymd(new Date(S.meta.lastExport)))):'nunca'}.</p>
   <div class="row"><button class="btn pri" data-act="export">${ICON.down} Exportar JSON</button><button class="btn" data-act="copyjson">Copiar JSON</button><button class="btn" data-act="importf">${ICON.up} Importar archivo</button></div>
   <label class="f" for="s-mode">Al importar</label><select id="s-mode"><option value="merge">Combinar con lo que ya tengo</option><option value="replace">Reemplazar todo</option></select>
@@ -1280,6 +1357,12 @@ document.addEventListener('click',async ev=>{
  const act=a.dataset.act,id=a.dataset.id;
  switch(act){
   case 'close':closePanel();break;
+  case 'gconnect':{const tok=($('#g-tok')?.value||'').trim(),m=$('#g-msg');if(!tok){m.textContent='Pega primero la clave.';break}a.disabled=true;a.textContent='Conectando…';
+   try{const r=await cloudConnect(tok);openPanel(settingsHTML(),{type:'settings'});const m2=$('#g-msg');if(m2){m2.style.color='var(--ok)';m2.textContent=`Conectado como ${r.user}. ${r.found?'He encontrado tu copia':'He creado tu copia'} con ${r.n} ${r.n===1?"título":"títulos"}.`}toast('Copia en la nube activada');rerender()}
+   catch(e){localStorage.removeItem(LS_KEY+'-gh');a.disabled=false;a.textContent='Conectar';m.style.color='var(--bad)';m.textContent=e.message||'No se pudo conectar con GitHub.'}break}
+  case 'gsync':{a.disabled=true;const got=await cloudPull();if(!got)await cloudPush();openPanel(settingsHTML(),{type:'settings'});toast(cloud.state==='ok'?'Sincronizado':'No se pudo sincronizar');break}
+  case 'gout':if(armed(a,'Pulsa otra vez para desconectar')){localStorage.removeItem(LS_KEY+'-gh');setCloud('off');openPanel(settingsHTML(),{type:'settings'})}break;
+  case 'snaprest':if(armed(a,'Pulsa otra vez para restaurar')){try{const L=JSON.parse(localStorage.getItem(LS_KEY+'-snaps')||'[]'),x=L[+a.dataset.i];if(x){const gid=S.settings.gistId;applyData(x.data);if(gid)S.settings.gistId=gid;save();rerender();openPanel(settingsHTML(),{type:'settings'});toast(`Restaurada la copia del ${fDM(x.day)}`)}}catch(e){toast('No se pudo restaurar')}}break;
   case 'alerts':openPanel(alertsHTML(),{type:'alerts'});break;
   case 'oalert':{const al=(S.alerts||[]).find(x=>x.id===id);if(!al)break;al.read=true;save(true);updAlertBadge();if(S.items.some(i=>i.id===al.itemId))openItem(al.itemId);else openPanel(alertsHTML(),{type:'alerts'});break}
   case 'readall':(S.alerts||[]).forEach(x=>x.read=true);save(true);updAlertBadge();openPanel(alertsHTML(),{type:'alerts'});break;
@@ -1398,6 +1481,8 @@ $('.sheet').addEventListener('touchend',e=>{if(tsY!=null&&e.changedTouches[0].cl
 /* ========== inicio ========== */
 load();
 rerender();
+if(cloudOn()){setCloud('busy');cloudPull()}
+document.addEventListener('visibilitychange',()=>{if(!cloudOn())return;if(document.visibilityState==='hidden'){if(pushT){clearTimeout(pushT);cloudPush()}}else cloudPull()});
 if(hasKey())setTimeout(async()=>{let ch=false;for(const it of S.items.filter(i=>i.tmdbId&&i.kind==='movie'&&(i.dateSrc==='premiere'||i.dateSrc==='intl'||!Array.isArray(i.esRel)))){if(await refreshItem(it,{quiet:true}))ch=true}save(true);if(ch)rerender();autoCheck()},1500);
 updAlertBadge();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoCheck()});
